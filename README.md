@@ -128,18 +128,30 @@ compiled a second time and `ld` fails with ~175 duplicate ObjC symbols.
 
 > These were true when written. Re-verify against upstream before working
 > around one — several may be fixed bugs rather than language rules.
+> Upstream status checked 2026-12-23 against the issue tracker (the project
+> was getting a burst of reports the day this was written; expect churn).
 
 - **`provide { ui.WindowHost }` in `main`'s body, not its `needs` row.** The
   `blood guide ui` example uses `needs`, but `service_wiring` rejects it there
   (the `.Unsafe` hint is a red herring; `caps: [.Unsafe]` isn't a valid
-  manifest field). *Suspected upstream bug — check first.*
+  manifest field). **Partly reported upstream:** [#357](https://github.com/anomalyco/blood/issues/357)
+  covers the misleading `.Unsafe` hint when `main` needs its own extern service
+  (status: In review, fix pending), and
+  [#539](https://github.com/anomalyco/blood/issues/539) covers the same
+  refusal for workspace members that gain a dependent (closed, fix landed on
+  `dev` after 0.0.19). The exact "guide's own example uses `needs`" form may
+  not be filed yet — worth checking #357/#539 and the tracker before working
+  around it on the next release.
 - **A local `ffi:` section in your own `package.blood` breaks the link** — your
   C sources get compiled *and* the `ui` dep's identical sources get compiled
   again → 175 duplicate ObjC symbols. No `ffi:` field at all is correct.
+  *Not reported upstream as of 2026-12-23* (nearest relative:
+  [#229](https://github.com/anomalyco/blood/issues/229), `ui` failing to build
+  as an external `.Blood` dep on Linux — open, assigned). Candidate issue.
 - **`ui.examples` is broken for external projects.** Its example files declare
   namespaces (`ui.checklist`, `ui.smoke`, …) that don't match the package name,
   so any external project depending on it gets 42 load rejections.
-  *Suspected upstream bug — check first.*
+  *Not reported upstream as of 2026-12-23.* Candidate issue.
 - **`ui.app.run` needs the `ui.app` dep.** `ui.run` lives in `ui` itself; if
   `ui.app` is missing from `deps`, `ui.app.run` is an unbound name.
 - **`Msg` enums with `str` payloads can't be `@derive(Copy)`** — plain `enum`
