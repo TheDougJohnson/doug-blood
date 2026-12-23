@@ -1,0 +1,34 @@
+[tools]
+"github:anomalyco/blood" = "0.0.19"
+
+[settings]
+experimental = true
+
+[settings.skills]
+dir = ".agents/skills"
+auto_sync = true
+prune = true
+
+[skills.blood]
+source = "github:anomalyco/blood"
+path = "skills/blood"
+ref = "v0.0.19"
+
+# Keep the blood skill's ref in sync with the pinned compiler.
+#
+# The skill (skills/blood from anomalyco/blood) and the compiler must match:
+# the skill ships std.sig/pkg.sig dumps for its version, and the ui package
+# fetches at the compiler's version. Bumping [tools] without moving the skill
+# ref leaves agents reading stale syntax.
+#
+# postinstall runs after every mise install/upgrade (and even when everything
+# is already installed), so the check is cheap and idempotent: it reads both
+# versions from the config and warns when they disagree.
+[hooks]
+postinstall = '''
+tool_ver=$(sed -nE 's|^"github:anomalyco/blood"[[:space:]]*=[[:space:]]*"([^"]+)".*|\1|p' "$MISE_PROJECT_ROOT/mise.toml" | head -1)
+skill_ref=$(sed -nE 's|^ref[[:space:]]*=[[:space:]]*"v?([^"]+)".*|\1|p' "$MISE_PROJECT_ROOT/mise.toml" | head -1)
+if [ -n "$tool_ver" ] && [ -n "$skill_ref" ] && [ "$tool_ver" != "$skill_ref" ]; then
+  echo "mise.toml: blood $tool_ver but blood skill ref v$skill_ref — run: mise skills upgrade blood" >&2
+fi
+'''

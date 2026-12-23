@@ -1,0 +1,88 @@
+namespace todo
+
+enum Msg {
+    Add
+    Toggle(u64)
+    Remove(u64)
+    Draft(str)
+}
+
+struct Item { text: str, done: bool = false }
+
+struct State {
+    items: Vec<Item>
+    draft: str = ""
+}
+
+fn done_count(s: State) -> u64 {
+    let n: u64 = 0
+    for item in s.items.view_of() {
+        if item.done { n += 1 }
+    }
+    n
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let title = v.style(ui.Style { font: ui.Font.sized(20.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(28.0) })
+    let card = v.style(ui.Style {
+        radius: 12.0, corners: .Squircle, bg: .Some(t.surface)
+        border_w: 1.0, border: .Some(t.border), clip_children: true
+    })
+    let add_btn = ui.kit.ButtonStyle { kind: .Primary, size: .Md, radius: 8.0 }
+    let del_btn = ui.kit.ButtonStyle { kind: .Ghost, size: .Sm }
+    v.col("root", ui.Box { h: .Fill, gap: 20.0, style: root }) { mut v =>
+        v.row("head", ui.Box { align: .Center }) { mut v =>
+            v.text("title", "Todos", title)
+            v.space()
+            v.text("count", "${done_count(s)} of ${s.items.len()} done", muted)
+        }
+        v.col("card", ui.Box { style: card }) { mut v =>
+            if s.items.len() == 0 {
+                v.col("empty", ui.Box { pad: ui.Insets.all(20.0), align: .Center }) { mut v =>
+                    v.text("empty", "Nothing yet. Add your first todo.", muted)
+                }
+            }
+            let items = s.items.view_of()
+            for i in 0..items.len() {
+                if i > 0 { ui.kit.divider_h(mut v, "d${i}", .Dark) }
+                v.col("row${i}", ui.Box { pad: ui.Insets.xy(0.0, 8.0) }) { mut v =>
+                    ui.kit.switch(mut v, "t${i}", items[i].text, items[i].done, .Toggle(i), .Dark)
+                }
+                ui.kit.button(mut v, "x${i}", "✕", del_btn, .Dark, .Remove(i))
+            }
+        }
+        v.row("add", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            v.field("draft", "What needs doing?", s.draft, ui.FieldSpec {}, { move text => Msg.Draft(text) })
+            ui.kit.button(mut v, "add", "Add", add_btn, .Dark, .Add)
+        }
+    }
+}
+
+fn on(mut s: State, move msg: Msg, move _cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Add => {
+            if !s.draft.trim().is_empty() {
+                s.items.push(Item { text: s.draft.trim(), done: false })
+                s.draft = ""
+            }
+        }
+        .Toggle(i) => {
+            let item = s.items[i]
+            s.items[i].done = !item.done
+        }
+        .Remove(i) => {
+            let _: Item = s.items.remove(i) ?? Item { text: "", done: false }
+        }
+        .Draft(text) => s.draft = move text
+    }
+    move _cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.run("Todos", 420.0, 520.0, State { items: [] }, draw, on)
+    }
+}

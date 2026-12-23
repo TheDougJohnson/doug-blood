@@ -1,0 +1,13 @@
+# Blood store: fetched packages + build cache (regenerate with `blood pkg fetch`)
+.blood/
+
+# Build artifacts (blood build -o ...)
+/todo-app
+/todo.app
+*.dSYM/
+
+# Object files
+*.o
+*.obj
+*.so
+*.dylib
